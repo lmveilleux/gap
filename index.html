@@ -78,7 +78,15 @@ const YES=[['s','Yes, Louis-Michel. A thousand times yes!'],['L','You have made 
 let yes=true;
 /* ---------- audio ---------- */
 let AC,master,amb,ambT=[],ambS,vg;
-function aInit(){if(AC){AC.resume();return}AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.8;master.connect(AC.destination)}
+function aInit(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.8;master.connect(AC.destination);
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const n=8000,b=new Uint8Array(44+n),dv=new DataView(b.buffer),w=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i)};
+w(0,'RIFF');dv.setUint32(4,36+n,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,8000,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);w(36,'data');dv.setUint32(40,n,true);b.fill(128,44);
+const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.setAttribute('playsinline','');a.play().catch(()=>{});
+const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0)}
+if(AC.state!=='running')AC.resume()}
+['pointerup','touchend','click'].forEach(e=>addEventListener(e,()=>{if(started)aInit()},true));
+document.addEventListener('visibilitychange',()=>{if(AC&&!document.hidden)AC.resume()});
 function setAmb(k){if(!AC)return;ambT.forEach(clearInterval);ambT=[];if(amb)amb.disconnect();if(ambS){try{ambS.stop()}catch(e){}ambS=0}
 amb=AC.createGain();amb.gain.value=1;amb.connect(master);
 const note=(f,d,v)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.05);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(amb);o.start(t);o.stop(t+d)};
@@ -155,7 +163,7 @@ js.addEventListener('pointermove',e=>{if(e.pointerId==jp)jm(e)});
 const je=e=>{if(e.pointerId==jp){jp=null;jx=jy=0;$('kn').style.transform='';e.stopPropagation()}};js.addEventListener('pointerup',je);js.addEventListener('pointercancel',je);
 const tp={};addEventListener('pointerdown',e=>{if(AC)AC.resume();tp[e.pointerId]={t:performance.now(),x:e.clientX,y:e.clientY}});
 addEventListener('pointerup',e=>{const s=tp[e.pointerId];delete tp[e.pointerId];if(!s||!started||busy)return;if(performance.now()-s.t<400&&Math.hypot(e.clientX-s.x,e.clientY-s.y)<20){D?adv():interact()}});
-$('card').addEventListener('pointerdown',()=>{if(started)return;started=true;$('card').style.pointerEvents='none';aInit();startLevel(0)});
+$('card').addEventListener('pointerup',()=>{if(started)return;started=true;$('card').style.pointerEvents='none';aInit();startLevel(0)});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 /* ---------- loop ---------- */
 let last=performance.now(),fr=0;
